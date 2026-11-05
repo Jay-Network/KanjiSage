@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
 import com.google.android.gms.common.api.ApiException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.gotrue.Auth
@@ -134,7 +135,9 @@ class AuthRepository @Inject constructor(
                 _authState.value = AuthState.Error("No ID token received from Google")
             }
         } catch (e: ApiException) {
-            _authState.value = AuthState.Error("Google sign-in failed: ${e.statusCode}")
+            if (e.statusCode != GoogleSignInStatusCodes.SIGN_IN_CANCELLED) {
+                _authState.value = AuthState.Error("Google sign-in failed: ${e.statusCode}")
+            }
         } catch (e: Exception) {
             _authState.value = AuthState.Error("Authentication failed: ${e.message}")
         }

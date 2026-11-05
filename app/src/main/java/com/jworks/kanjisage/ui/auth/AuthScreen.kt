@@ -1,6 +1,5 @@
 package com.jworks.kanjisage.ui.auth
 
-import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -63,16 +62,16 @@ fun AuthScreen(
     val signInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.data != null) {
             scope.launch {
                 authRepository.handleSignInResult(result.data)
             }
         }
     }
 
-    // Only auto-continue after an explicit sign-in attempt from this screen.
+    // Only auto-continue after an explicit, non-anonymous sign-in from this screen.
     LaunchedEffect(authState, signInRequested) {
-        if (signInRequested && authState is AuthState.SignedIn) {
+        if (signInRequested && (authState as? AuthState.SignedIn)?.isAnonymous == false) {
             signInRequested = false
             onSignedIn()
         }
