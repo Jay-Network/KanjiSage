@@ -14,6 +14,15 @@ import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.Google
 import io.github.jan.supabase.gotrue.providers.builtin.IDToken
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.exceptions.UnauthorizedRestException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +42,14 @@ sealed class AuthState {
     data object SignedOut : AuthState()
     data class SignedIn(val user: AuthUser, val isAnonymous: Boolean = false) : AuthState()
     data class Error(val message: String) : AuthState()
+}
+
+/** Outcome of [AuthRepository.deleteAccount]. */
+sealed class DeleteAccountResult {
+    data object Deleted : DeleteAccountResult()
+    /** Server refused (HTTP 409): a paid plan is still active and must be cancelled first. */
+    data object ActivePlan : DeleteAccountResult()
+    data class Failed(val message: String) : DeleteAccountResult()
 }
 
 @Singleton
@@ -236,6 +253,66 @@ class AuthRepository @Inject constructor(
         _isAdminOrDeveloper.value = false
         // Create a fresh anonymous session so user stays on camera
         createAnonymousSession()
+    }
+
+    /**
+     * Permanently delete the signed-in (Google-linked) account through J Coin's shared
+     * `account-delete` function (Play policy: in-app account deletion, BUGS.md PL-11).
+     * Anonymous sessions are local only and have nothing on the server to delete.
+     * On success the local session is cleared and a fresh anonymous session starts.
+     */
+    suspend fun deleteAccount(): DeleteAccountResult {
+        val state = _authState.value
+        if (state !is AuthState.SignedIn || state.isAnonymous) {
+            return DeleteAccountResult.Failed("No signed-in account to delete")
+        }
+        val token = getAccessToken()
+        if (token.isNullOrBlank()) {
+            return DeleteAccountResult.Failed("Your sign-in has expired. Sign out, sign in again, then retry.")
+        }
+        // NonCancellable: once the request is sent, finish it and the local cleanup even if the
+        // Settings screen leaves composition, so a server-side delete never leaves a stale session.
+        return withContext(NonCancellable) {
+            try {
+                supabaseClient.functions.invoke("account-delete") {
+                    // The SDK adds its fallback bearer before this builder; replace it.
+                    headers[HttpHeaders.Authorization] = "Bearer $token"
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"confirm":"DELETE"}""")
+                }
+                // 2xx: the account is gone on the server.
+                clearLocalAccount()
+                DeleteAccountResult.Deleted
+            } catch (e: UnauthorizedRestException) {
+                // 401: the token has no live user (for example the account was already deleted
+                // and the earlier response was lost). Clear the dead session locally.
+                android.util.Log.w("AuthRepository", "account-delete 401; clearing local session")
+                clearLocalAccount()
+                DeleteAccountResult.Failed("Your sign-in had ended, so you are now signed out. If your account still exists, sign in and try again.")
+            } catch (e: RestException) {
+                // Match the server's fixed error code only (J Coin account-delete, 409
+                // SUBSCRIPTION_ACTIVE); e.message also carries request headers, so it is not used.
+                if ("${e.error} ${e.description.orEmpty()}".contains("SUBSCRIPTION_ACTIVE")) {
+                    DeleteAccountResult.ActivePlan
+                } else {
+                    android.util.Log.w("AuthRepository", "account-delete refused (${e.javaClass.simpleName})")
+                    DeleteAccountResult.Failed("The server could not delete the account. Please try again later.")
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("AuthRepository", "account-delete failed (${e.javaClass.simpleName})")
+                DeleteAccountResult.Failed("Could not reach the server. Check your connection and try again.")
+            }
+        }
+    }
+
+    /** After the server account is gone: drop every local trace of it and start anonymous. */
+    private suspend fun clearLocalAccount() {
+        // Disconnect Google from the app, so the next sign-in asks again.
+        try { googleSignInClient?.revokeAccess() } catch (_: Exception) { }
+        // signOut() calls /logout with a token whose user is gone and may fail before the SDK
+        // drops its stored session; clear that session explicitly as well.
+        signOut()
+        try { supabaseClient.auth.clearSession() } catch (_: Exception) { }
     }
 
     fun getCurrentUserId(): String? {

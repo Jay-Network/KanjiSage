@@ -51,6 +51,7 @@ import com.jworks.kanjisage.data.auth.AuthRepository
 import com.jworks.kanjisage.data.auth.AuthState
 import com.jworks.kanjisage.domain.models.AppSettings
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import com.jworks.kanjisage.ui.theme.KanjiSageTypography
 import com.jworks.kanjisage.ui.theme.KanjiSageShapes
 
@@ -81,6 +82,66 @@ fun SettingsScreen(
     val authState = authRepository?.authState?.collectAsState()
     val isAnonymous = (authState?.value as? AuthState.SignedIn)?.isAnonymous ?: true
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
+    val deletedMessage = stringResource(R.string.settings_delete_account_done)
+    val activePlanMessage = stringResource(R.string.settings_delete_account_active_plan)
+
+    if (showDeleteDialog && authRepository != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!deleting) { showDeleteDialog = false; deleteError = null } },
+            title = { Text(stringResource(R.string.settings_delete_account_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.settings_delete_account_body))
+                    deleteError?.let {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !deleting,
+                    onClick = {
+                        deleting = true
+                        deleteError = null
+                        scope.launch {
+                            when (val result = authRepository.deleteAccount()) {
+                                is com.jworks.kanjisage.data.auth.DeleteAccountResult.Deleted -> {
+                                    deleting = false
+                                    showDeleteDialog = false
+                                    android.widget.Toast.makeText(context, deletedMessage, android.widget.Toast.LENGTH_LONG).show()
+                                    onBackClick()
+                                }
+                                is com.jworks.kanjisage.data.auth.DeleteAccountResult.ActivePlan -> {
+                                    deleting = false
+                                    deleteError = activePlanMessage
+                                }
+                                is com.jworks.kanjisage.data.auth.DeleteAccountResult.Failed -> {
+                                    deleting = false
+                                    deleteError = result.message
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        stringResource(if (deleting) R.string.settings_delete_account_working else R.string.settings_delete_account_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !deleting,
+                    onClick = { showDeleteDialog = false; deleteError = null }
+                ) { Text(stringResource(R.string.settings_delete_account_cancel)) }
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         GlassTopBar(
@@ -276,6 +337,19 @@ fun SettingsScreen(
                     shape = KanjiSageShapes.Medium
                 ) {
                     Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error)
+                }
+                if (authRepository != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    androidx.compose.material3.TextButton(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_delete_account),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                        )
+                    }
                 }
             }
 

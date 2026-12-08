@@ -1,5 +1,11 @@
 # KanjiSage Changelog
 
+## Unreleased (next release build)
+- feat(account): in-app "Delete account" in Settings for Google-linked users (Play policy, PL-11). Calls J Coin's shared `account-delete` function with the user's own token and {"confirm":"DELETE"}; on success or a 401 it revokes Google access, signs out and clears the stored session, then starts a fresh anonymous session. A 409 with code SUBSCRIPTION_ACTIVE shows "cancel your plan in Google Play first". The request and cleanup run NonCancellable. Server function is not deployed yet; not device-tested.
+
+## v1.8.20 (2026-11-05)
+- fix(auth): Google sign-in no longer drops back to Guest. AuthScreen auto-continues only on a non-anonymous SignedIn; the launcher handles any result that carries data; code 12501 (user cancel) is quiet. versionCode 26. (Entry added 2026-12-08; it was missing from the 0bf5dc3 release commit.)
+
 ## v1.8.19 (2026-10-25)
 - fix(auth): route auth, own-role lookup, J Coin and feedback clients to the shared J Coin endpoint. Both BuildConfig key aliases use the owner-provisioned JCOIN_SUPABASE_ANON_KEY property; remove retired hardcoded Cloud keys.
 - test(auth): cover non-admin behavior for empty, unavailable or malformed role responses, without changing offline guest sessions.

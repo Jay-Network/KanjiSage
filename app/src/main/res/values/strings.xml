@@ -44,6 +44,14 @@
     <string name="settings_sign_in_hint">Sign in to sync across devices and earn J Coins</string>
     <string name="settings_signed_in_as">Signed in as %s</string>
     <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_title">Delete your account?</string>
+    <string name="settings_delete_account_body">This permanently deletes your account and the data linked to it. The account is shared by all JWorks apps, so it is deleted there too. Your J Coins are lost and cannot be restored. Bookmarks saved on this phone stay on this phone.</string>
+    <string name="settings_delete_account_confirm">Delete forever</string>
+    <string name="settings_delete_account_working">Deleting…</string>
+    <string name="settings_delete_account_cancel">Cancel</string>
+    <string name="settings_delete_account_done">Your account was deleted.</string>
+    <string name="settings_delete_account_active_plan">You still have an active paid plan. Cancel it in Google Play first, then delete your account.</string>
     <string name="settings_help_about">Help &amp; About</string>
     <string name="settings_gemini_api_key_label">Gemini API key (for AI-enhanced readings)</string>
     <string name="settings_key_set">Key is set</string>
