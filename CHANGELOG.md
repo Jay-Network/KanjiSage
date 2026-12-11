@@ -1,6 +1,8 @@
 # KanjiSage Changelog
 
-## Unreleased (next release build)
+## v1.8.21 (2026-12-11)
+- feat(help): Help & About links to the new Terms of Service and the account-deletion page on jworks-ai.com (PL-12, PL-11 web path).
+- chore: versionName/VERSION 1.8.21, versionCode 27.
 - feat(account): in-app "Delete account" in Settings for Google-linked users (Play policy, PL-11). Calls J Coin's shared `account-delete` function with the user's own token and {"confirm":"DELETE"}; on success or a 401 it revokes Google access, signs out and clears the stored session, then starts a fresh anonymous session. A 409 with code SUBSCRIPTION_ACTIVE shows "cancel your plan in Google Play first". The request and cleanup run NonCancellable. Server function is not deployed yet; not device-tested.
 
 ## v1.8.20 (2026-11-05)

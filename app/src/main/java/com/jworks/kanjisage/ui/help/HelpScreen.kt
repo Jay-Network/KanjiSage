@@ -188,6 +188,26 @@ fun HelpScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     LinkRow(
+                        label = stringResource(R.string.help_terms),
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://jworks-ai.com/apps/kanjisage/terms/"))
+                            context.startActivity(intent)
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                    LinkRow(
+                        label = stringResource(R.string.help_delete_account),
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://jworks-ai.com/apps/kanjisage/delete-account/"))
+                            context.startActivity(intent)
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                    LinkRow(
                         label = stringResource(R.string.help_rate_play),
                         onClick = {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.jworks.kanjisage"))

@@ -126,6 +126,8 @@
     <string name="help_scan_challenge_title">Scan Challenge</string>
     <string name="help_links">Links</string>
     <string name="help_privacy_policy">Privacy Policy</string>
+    <string name="help_terms">Terms of Service</string>
+    <string name="help_delete_account">Delete your account</string>
     <string name="help_rate_play">Rate on Google Play</string>
     <string name="help_send_feedback">Send Feedback</string>
     <string name="help_jworks_ai">JWorks AI</string>

@@ -17,8 +17,8 @@ android {
         applicationId = "com.jworks.kanjisage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.8.20"
+        versionCode = 27
+        versionName = "1.8.21"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
